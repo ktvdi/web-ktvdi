@@ -24,7 +24,7 @@
         }
     }
 
-    /* 85% Area Layar Spidometer Utama (Selaras dengan Palet Obsidian-Crimson-Teal base.html) */
+    /* 85% Area Layar Spidometer Utama */
     .speedo-stage-85 {
         flex: 0 0 85%;
         min-height: 68dvh;
@@ -60,6 +60,20 @@
         background: linear-gradient(165deg, rgba(39, 39, 43, 0.90) 0%, rgba(24, 24, 27, 0.94) 100%);
         border: 1px solid rgba(255, 255, 255, 0.10);
         box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Panel Keterangan UU PDP di Halaman Luar Cockpit */
+    .pdp-outer-card {
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+    }
+    .dark .pdp-outer-card {
+        background: linear-gradient(165deg, rgba(24, 24, 28, 0.92) 0%, rgba(15, 16, 20, 0.95) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.55);
     }
 
     /* Canvas Three.js Penuh di dalam 85% Stage */
@@ -121,16 +135,16 @@
     <!-- 1. LAYAR SPIDOMETER UTAMA (85% PROPORSI LAYAR)                        -->
     <!-- ===================================================================== -->
     <section id="speedo-stage" class="speedo-stage-85 flex flex-col justify-between p-3.5 sm:p-5 md:p-7">
-        
-        <!-- Canvas Three.js 3D Mobil / Motor & Lintasan KTVDI -->
+
+        <!-- Canvas Three.js 3D Mobil / Motor, PJU Malam & Lintasan KTVDI -->
         <div id="vehicle-three-mount"></div>
 
         <!-- Radial Vignette Halus agar Angka HUD Tajam -->
         <div class="absolute inset-0 z-[2] pointer-events-none bg-gradient-to-b from-[#121317]/75 via-transparent to-[#0d0e12]/90"></div>
 
-        <!-- BARIS ATAS HUD: Status GPS, Deteksi Laka, Lokasi Terkini + Suhu & Fullscreen -->
+        <!-- BARIS ATAS HUD: Status GPS, Batas Kecepatan, Status PJU, Lokasi Terkini + Suhu & Fullscreen -->
         <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
-            <!-- Kiri: Status Sinyal GPS & Deteksi Risiko / Laka -->
+            <!-- Kiri: Status Sinyal GPS, Status Kecepatan & Status Lampu PJU -->
             <div class="flex flex-wrap items-center gap-2">
                 <div class="hud-glass px-3 py-2 rounded-2xl flex items-center gap-2.5">
                     <span id="signal-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
@@ -140,12 +154,21 @@
                     </div>
                 </div>
 
-                <!-- Sensor Pengereman & Deteksi Kemungkinan Laka -->
-                <div id="collision-badge" class="hud-glass px-3 py-2 rounded-2xl flex items-center gap-2 border-emerald-500/30 transition-colors">
-                    <i id="collision-icon" class="fa-solid fa-shield-halved text-emerald-400 text-sm shrink-0"></i>
+                <!-- Status Kecepatan (Batas Ngebut 105 km/jam) -->
+                <div id="speed-status-badge" class="hud-glass px-3 py-2 rounded-2xl flex items-center gap-2 border-emerald-500/30 transition-colors">
+                    <i id="speed-status-icon" class="fa-solid fa-shield-halved text-emerald-400 text-sm shrink-0"></i>
                     <div>
-                        <div class="text-[9px] font-black uppercase tracking-widest text-zinc-400 leading-none">Status Keselamatan</div>
-                        <div id="collision-status-text" class="text-[11px] font-extrabold text-emerald-400 mt-0.5">AMAN • Berkendara Normal</div>
+                        <div class="text-[9px] font-black uppercase tracking-widest text-zinc-400 leading-none">Status Kecepatan</div>
+                        <div id="speed-status-text" class="text-[11px] font-extrabold text-emerald-400 mt-0.5">AMAN • Normal (&lt; 105 km/h)</div>
+                    </div>
+                </div>
+
+                <!-- Indikator Lampu PJU Otomatis (18.30 - 04.30) -->
+                <div id="pju-status-badge" class="hud-glass px-3 py-2 rounded-2xl hidden sm:flex items-center gap-2">
+                    <i id="pju-status-icon" class="fa-solid fa-lightbulb text-amber-300 text-sm shrink-0"></i>
+                    <div>
+                        <div class="text-[9px] font-black uppercase tracking-widest text-zinc-400 leading-none">PJU Lintasan</div>
+                        <div id="pju-status-text" class="text-[11px] font-extrabold text-zinc-200 mt-0.5">Memeriksa Jam...</div>
                     </div>
                 </div>
             </div>
@@ -169,25 +192,25 @@
             </div>
         </div>
 
-        <!-- TENGAH HUD: NOTIFIKASI SEMENTARA (HELM / SABUK / LAKA) & SPIDOMETER UTAMA -->
+        <!-- TENGAH HUD: NOTIFIKASI SEMENTARA (HELM / SABUK DI 60 KM/H & NGEBUT > 105 KM/H) & SPIDOMETER UTAMA -->
         <div class="relative z-10 flex-1 flex flex-col items-center justify-between py-2 pointer-events-none">
-            
+
             <!-- Kotak Peringatan / Pengingat Sementara -->
             <div class="w-full flex flex-col items-center gap-2 px-2">
-                <!-- Banner Bahaya / Rem Mendadak (Kemungkinan Laka) / Kecepatan Tinggi -->
+                <!-- Banner Bahaya Kecepatan Tinggi (>= 105 km/jam) -->
                 <div id="highspeed-banner" class="hidden px-4 py-2 rounded-2xl bg-rose-600/95 border border-rose-200/70 text-white text-xs sm:text-sm font-black uppercase tracking-[0.12em] flex items-center gap-2.5 shadow-[0_0_30px_rgba(225,29,72,0.85)] text-center">
                     <i class="fa-solid fa-triangle-exclamation animate-bounce text-base"></i>
-                    <span id="highspeed-banner-text">PERINGATAN: KEMUNGKINAN LAKA!</span>
+                    <span id="highspeed-banner-text">PERINGATAN NGEBUT: MELEBIHI 105 KM/H!</span>
                 </div>
 
-                <!-- Toast Pengingat Sementara (Helm >= 20 km/jam Motor | Sabuk >= 25 km/jam Mobil) -->
+                <!-- Toast Pengingat Sementara (Helm / Sabuk di >= 60 km/jam) -->
                 <div id="safety-reminder-toast" class="hidden max-w-xl w-full sm:w-auto px-5 py-3 rounded-2xl bg-amber-400/95 border border-amber-100 text-zinc-950 shadow-[0_12px_35px_rgba(245,158,11,0.5)] backdrop-blur-md transition-all duration-300">
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-xl bg-zinc-950/15 flex items-center justify-center shrink-0">
                             <i id="safety-toast-icon" class="fa-solid fa-helmet-safety text-lg"></i>
                         </div>
                         <div class="text-left">
-                            <div id="safety-toast-title" class="text-[10px] font-black uppercase tracking-[0.16em] opacity-80">Pengingat Keselamatan</div>
+                            <div id="safety-toast-title" class="text-[10px] font-black uppercase tracking-[0.16em] opacity-80">Pengingat Keselamatan (60+ km/jam)</div>
                             <div id="safety-toast-msg" class="text-xs sm:text-sm font-black leading-snug">
                                 JANGAN LUPA UNTUK menggunakan Helm ketika berkendara
                             </div>
@@ -204,7 +227,7 @@
                             <linearGradient id="speedArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
                                 <stop offset="0%" stop-color="#14b8a6" />
                                 <stop offset="48%" stop-color="#06b6d4" />
-                                <stop offset="78%" stop-color="#f59e0b" />
+                                <stop offset="75%" stop-color="#f59e0b" />
                                 <stop offset="100%" stop-color="#e11d48" />
                             </linearGradient>
                         </defs>
@@ -253,7 +276,7 @@
     <!-- 2. PANEL KONTROL ADAPTIF (15% SISA LAYAR - HP, TABLET & PC)           -->
     <!-- ===================================================================== -->
     <section class="control-dock-15 px-3.5 py-3 sm:px-5 lg:px-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
-        
+
         <!-- Kiri: Pilihan Kendaraan 3D (Mobil / Motor) -->
         <div class="flex items-center justify-between sm:justify-start gap-2">
             <div class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-2xl bg-slate-200/85 dark:bg-white/10 border border-slate-300/60 dark:border-white/10">
@@ -274,12 +297,16 @@
             </div>
         </div>
 
-        <!-- Kanan: Suara AI & Reset Trip -->
+        <!-- Kanan: Suara AI, Tautan UU PDP & Reset Trip -->
         <div class="grid grid-cols-2 sm:flex items-center gap-2">
             <button type="button" id="btn-voice-alert" onclick="toggleVoiceAssist()" class="min-h-[42px] px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-zinc-100 text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 hover:border-rose-500/40 border border-slate-200/80 dark:border-white/10 transition btn-press cursor-pointer">
                 <i id="voice-icon" class="fa-solid fa-volume-high text-teal-600 dark:text-teal-400"></i>
                 <span id="voice-label">Suara AI: ON</span>
             </button>
+
+            <a href="#uu-pdp-telemetry" class="hidden md:inline-flex min-h-[42px] px-3.5 py-2 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-extrabold uppercase tracking-wider items-center justify-center gap-1.5 hover:bg-emerald-500/20 transition">
+                <i class="fa-solid fa-scale-balanced"></i> UU PDP
+            </a>
 
             <button type="button" onclick="resetTripStats()" class="min-h-[42px] px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-zinc-200 text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200/80 dark:border-white/10 transition btn-press cursor-pointer" title="Reset Trip & Kecepatan Puncak">
                 <i class="fa-solid fa-rotate-left"></i> Reset
@@ -288,6 +315,117 @@
     </section>
 </div>
 
+<!-- ========================================================================= -->
+<!-- 3. HALAMAN LUAR COCKPIT: KETERANGAN LENGKAP UU PDP (UU NO. 27 TAHUN 2022) -->
+<!-- ========================================================================= -->
+<section id="uu-pdp-telemetry" class="w-full mx-auto mt-6 md:mt-8 pb-10 font-body space-y-6">
+    <div class="pdp-outer-card rounded-[26px] p-6 sm:p-8 md:p-10">
+
+        <!-- Header -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-white/10">
+            <div class="max-w-3xl">
+                <span class="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
+                    <i class="fa-solid fa-scale-balanced"></i> Keterbukaan Informasi &bull; UU No. 27 Tahun 2022 (UU PDP)
+                </span>
+                <h2 class="text-xl sm:text-2xl md:text-3xl font-heading font-black text-slate-900 dark:text-white mt-1.5">
+                    Keterangan Pelindungan Data Pribadi &amp; Syarat Penggunaan Telemetri KTVDI
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 mt-2 leading-relaxed">
+                    Halaman <strong>Digital Speedometer &amp; 3D Telemetry</strong> pada portal non-komersial <strong>ktvdi.my.id</strong> memproses data lokasi perangkat secara langsung di browser untuk kebutuhan tampilan telemetri berkendara. Berikut rincian lengkap mengenai cara kerja, penyimpanan, dan hak Anda sesuai UU PDP.
+                </p>
+            </div>
+            <div class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
+                <i class="fa-solid fa-microchip"></i> Pemrosesan Lokal (Client-Side)
+            </div>
+        </div>
+
+        <!-- 4 Pilar Data yang Diproses di Halaman Ini -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-6">
+            <div class="p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10">
+                <div class="text-[11px] font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider mb-1.5">01 &bull; GPS &amp; Kecepatan</div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mb-1.5">Tidak Disimpan di Server</h3>
+                <p class="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+                    Koordinat GPS, kecepatan (km/jam), arah kompas, dan jarak tempuh hanya dihitung di memori browser perangkat Anda. Data hilang otomatis saat halaman ditutup atau di-reset.
+                </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10">
+                <div class="text-[11px] font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider mb-1.5">02 &bull; Nama Jalan &amp; Cuaca</div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mb-1.5">Layanan Peta &amp; Cuaca</h3>
+                <p class="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+                    Koordinat dikirim secara anonim (tanpa nama/akun) ke API OpenStreetMap Nominatim, BigDataCloud, dan Open-Meteo semata-mata untuk menampilkan nama lokasi dan suhu terkini.
+                </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10">
+                <div class="text-[11px] font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider mb-1.5">03 &bull; Asisten Suara AI</div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mb-1.5">Tanpa Akses Mikrofon</h3>
+                <p class="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+                    Fitur suara AI menggunakan <em>Web Speech Synthesis</em> lokal browser untuk membacakan lokasi baru, pengingat helm/sabuk (60 km/jam), dan batas kecepatan (105 km/jam). Kami tidak merekam suara Anda.
+                </p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10">
+                <div class="text-[11px] font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider mb-1.5">04 &bull; Jam Perangkat</div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white mb-1.5">Otomasi Lampu PJU 3D</h3>
+                <p class="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+                    Sistem hanya membaca jam lokal browser secara offline untuk menyalakan lampu penerangan jalan (PJU) pada simulasi 3D antara pukul 18.30 hingga 04.30 waktu setempat.
+                </p>
+            </div>
+        </div>
+
+        <!-- Detail Hukum UU PDP & Batas Tanggung Jawab -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 p-5 sm:p-6 rounded-2xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 space-y-3.5">
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-file-shield text-teal-600 dark:text-teal-400"></i>
+                    Ketentuan Pemrosesan &amp; Syarat Keselamatan
+                </h3>
+                <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+                    <li class="flex items-start gap-2.5">
+                        <span class="font-black text-rose-600 dark:text-rose-400">1.</span>
+                        <span><strong>Persetujuan Eksplisit &amp; Opsional:</strong> Akses GPS hanya aktif apabila Anda menekan tombol <em>Izinkan / Allow</em> pada browser. Anda dapat menolak atau mencabut izin lokasi kapan saja melalui pengaturan browser perangkat Anda.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="font-black text-rose-600 dark:text-rose-400">2.</span>
+                        <span><strong>Larangan Komersialisasi Data:</strong> KTVDI adalah komunitas terbuka non-komersial. Kami tidak menjual, menyewakan, melakukan <em>profiling</em> iklan, maupun melacak riwayat perjalanan Anda.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="font-black text-rose-600 dark:text-rose-400">3.</span>
+                        <span><strong>Keakuratan &amp; Batasan Tanggung Jawab:</strong> Pembacaan kecepatan dan lokasi bergantung pada sinyal satelit GPS perangkat serta kondisi cuaca/terowongan. Fitur ini adalah alat bantu informasi; gunakan selalu spidometer bawaan kendaraan serta patuhi rambu dan batas kecepatan resmi lalu lintas.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="font-black text-rose-600 dark:text-rose-400">4.</span>
+                        <span><strong>Keselamatan Pengoperasian:</strong> Atur mode kendaraan (Mobil/Motor) dan fitur Suara AI sebelum mulai berkendara. Jangan mengoperasikan layar secara langsung saat kendaraan sedang melaju.</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="lg:col-span-5 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#161618] to-[#0b1f24] border border-teal-500/25 text-white flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <h3 class="text-base font-extrabold flex items-center gap-2 text-teal-300">
+                        <i class="fa-solid fa-user-check"></i>
+                        Hak Subjek Data (UU No. 27/2022)
+                    </h3>
+                    <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-200 leading-relaxed">
+                        <strong class="text-white block mb-0.5">Hak Menarik Persetujuan &amp; Menghentikan Pelacakan</strong>
+                        Matikan izin lokasi browser atau tutup tab ini kapan saja untuk langsung menghentikan pembacaan koordinat GPS tanpa menyisakan jejak rute di server.
+                    </div>
+                    <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-200 leading-relaxed">
+                        <strong class="text-white block mb-0.5">Hak Keamanan &amp; Pemberitahuan Insiden (3 &times; 24 Jam)</strong>
+                        Seluruh komunikasi portal berjalan di atas protokol terenkripsi HTTPS. Jika suatu saat terjadi insiden keamanan data pada sistem portal KTVDI, pengelola wajib memberitahu pengguna terdampak paling lambat 3 &times; 24 jam.
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-400">
+                    <span>Portal Komunitas: <strong class="text-teal-300">ktvdi.my.id</strong></span>
+                    <span class="font-bold text-emerald-400">Patuh Prinsip UU PDP</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
 <script>
 (function initKtvdiSpeedometerCockpit() {
     // === STATE TELEMETRI GPS MURNI ===
@@ -295,29 +433,29 @@
     let voiceAssistEnabled = true;
     let currentSpeedKmh = 0;
     let targetSpeedKmh = 0;
-    let prevSpeedKmh = 0;
     let maxSpeedKmh = 0;
     let tripDistanceKm = 0;
     let lastTickTime = performance.now();
-    let lastVoiceWarnTime = 0;
 
     // State GPS & Pergerakan
     let lastFix = null; // { lat, lon, time }
     let lastGpsUpdateMs = 0;
     let lastEnvFetch = null; // { lat, lon, time }
+    let lastSpokenLocation = '';
     let currentHeadingDeg = 0;
     let targetSteerAngle = 0;
 
-    // State Pengingat Sementara (Helm / Sabuk) & Deteksi Kemungkinan Laka
+    // State Pengingat Sementara (Helm / Sabuk di 60 km/h) & Overspeed (> 105 km/h)
     let helmetReminderShown = false;
     let seatbeltReminderShown = false;
     let stoppedSinceMs = null;
     let safetyToastTimeout = null;
-    let lakaAlertUntilMs = 0;
-    let speedHistory = []; // [{ time, speed }]
+    let lastOverspeedVoiceMs = 0;
+    let isCurrentlyOverspeed = false;
 
-    const SPEED_LIMIT_WARN = 100;
-    const SPEED_LIMIT_DANGER = 130;
+    const SPEED_LIMIT_SAFETY_REMINDER = 60;
+    const SPEED_LIMIT_WARN = 90;
+    const SPEED_LIMIT_DANGER = 105;
 
     // === HELPER GEODESI: JARAK HAVERSINE (KM) & ARAH BEARING ===
     function calcHaversineKm(lat1, lon1, lat2, lon2) {
@@ -346,19 +484,33 @@
         return `${Math.round(deg)}° ${dirs[idx]}`;
     }
 
-    // === SUARA PERINGATAN AI ===
-    function speakAlert(message, force = false) {
+    // === CEK WAKTU LOKAL LAMPU PJU (18.30 - 04.30) ===
+    function isPjuNightActive() {
+        const now = new Date();
+        const totalMinutes = now.getHours() * 60 + now.getMinutes();
+        return totalMinutes >= (18 * 60 + 30) || totalMinutes <= (4 * 60 + 30);
+    }
+
+    // === SUARA PERINGATAN & INFO LOKASI AI ===
+    function speakAlert(message, interrupt = false) {
         if (!voiceAssistEnabled || !('speechSynthesis' in window)) return;
-        const now = Date.now();
-        if (!force && now - lastVoiceWarnTime < 7500) return;
-        if (force) window.speechSynthesis.cancel();
-        lastVoiceWarnTime = now;
+        if (interrupt) window.speechSynthesis.cancel();
 
         const utter = new SpeechSynthesisUtterance(message);
         utter.lang = 'id-ID';
         utter.rate = 1.05;
-        utter.pitch = 1.05;
+        utter.pitch = 1.02;
         window.speechSynthesis.speak(utter);
+    }
+
+    // AI Ngoceh Terus Ketika Kecepatan > 105 km/jam
+    function checkContinuousOverspeedVoice(roundedSpeed) {
+        if (!voiceAssistEnabled || !('speechSynthesis' in window)) return;
+        const now = Date.now();
+        if (!window.speechSynthesis.speaking && (now - lastOverspeedVoiceMs > 900)) {
+            lastOverspeedVoiceMs = now;
+            speakAlert(`Peringatan ngebut! Kecepatan Anda ${roundedSpeed} kilometer per jam, melebihi batas 105. Harap kurangi kecepatan!`, false);
+        }
     }
 
     // === TOAST PENGINGAT SEMENTARA (HELM / SABUK KESELAMATAN) ===
@@ -419,7 +571,7 @@
         if (voiceAssistEnabled) {
             label.innerText = "Suara AI: ON";
             icon.className = "fa-solid fa-volume-high text-teal-600 dark:text-teal-400";
-            speakAlert("Peringatan suara aktif.", true);
+            speakAlert("Asisten suara KTVDI aktif.", true);
         } else {
             label.innerText = "Suara AI: OFF";
             icon.className = "fa-solid fa-volume-xmark text-zinc-400";
@@ -432,7 +584,6 @@
         tripDistanceKm = 0;
         helmetReminderShown = false;
         seatbeltReminderShown = false;
-        lakaAlertUntilMs = 0;
         document.getElementById('stat-max-speed').innerText = maxSpeedKmh;
         document.getElementById('stat-trip-km').innerText = "0.00";
     };
@@ -474,12 +625,12 @@
         }
     });
 
-    // === UPDATE LOKASI TERKINI & SUHU KOORDINAT TERDEKAT ===
+    // === UPDATE LOKASI TERKINI (AI SELALU MENGINFOKAN SAAT BERUBAH) & SUHU TERDEKAT ===
     async function updateLocationAndWeather(lat, lon) {
         const now = Date.now();
         if (lastEnvFetch) {
             const movedKm = calcHaversineKm(lastEnvFetch.lat, lastEnvFetch.lon, lat, lon);
-            if (movedKm < 0.4 && (now - lastEnvFetch.time) < 120000) return;
+            if (movedKm < 0.12 && (now - lastEnvFetch.time) < 20000) return;
         }
         lastEnvFetch = { lat, lon, time: now };
 
@@ -518,6 +669,14 @@
         if (resolvedPlace) {
             if (locTopEl) locTopEl.innerText = resolvedPlace;
             if (locBottomEl) locBottomEl.innerText = `Lokasi Terkini: ${resolvedPlace}`;
+
+            // AI selalu membacakan lokasi terbaru setiap kali lokasi berubah
+            if (resolvedPlace !== lastSpokenLocation) {
+                lastSpokenLocation = resolvedPlace;
+                if (!isCurrentlyOverspeed) {
+                    speakAlert(`Lokasi saat ini berada di ${resolvedPlace}.`, false);
+                }
+            }
         } else {
             if (locTopEl) locTopEl.innerText = "Area Terdeteksi";
             if (locBottomEl) locBottomEl.innerText = "Lokasi Terkini: Sinyal GPS Aktif";
@@ -560,7 +719,7 @@
         } catch (e) {}
     }
 
-    // === PROSES POSISI GPS PERANGKAT (AKURAT & ANTI-MACET) ===
+    // === PROSES POSISI GPS PERANGKAT ===
     function handlePositionSuccess(pos) {
         const { latitude, longitude, accuracy, speed, heading } = pos.coords;
         const nowMs = pos.timestamp || Date.now();
@@ -620,20 +779,6 @@
 
         lastFix = { lat: latitude, lon: longitude, time: nowMs };
         targetSpeedKmh = measuredKmh < 0.8 ? 0 : Math.min(250, measuredKmh);
-
-        const clockNow = Date.now();
-        speedHistory.push({ time: clockNow, speed: targetSpeedKmh });
-        speedHistory = speedHistory.filter(item => (clockNow - item.time) <= 2200);
-
-        if (speedHistory.length >= 2) {
-            const oldest = speedHistory[0];
-            const elapsedSec = (clockNow - oldest.time) / 1000;
-            const speedDrop = oldest.speed - targetSpeedKmh;
-            if (elapsedSec > 0.15 && elapsedSec <= 1.6 && oldest.speed >= 20 && speedDrop >= 14) {
-                lakaAlertUntilMs = clockNow + 5500;
-                speakAlert("Peringatan! Rem mendadak terdeteksi, kemungkinan laka!", true);
-            }
-        }
     }
 
     function handlePositionError() {
@@ -664,7 +809,7 @@
     }
 
     // =========================================================================
-    // ENGINE THREE.JS 3D MOBIL & MOTOR + LOGO KTVDI DI LINTASAN
+    // ENGINE THREE.JS 3D MOBIL & MOTOR + PJU MALAM (18.30-04.30) + LOGO KTVDI
     // =========================================================================
     function startThreeEngine() {
         const mount = document.getElementById('vehicle-three-mount');
@@ -677,7 +822,6 @@
 
         function getBaseCameraCoords(speedRatio) {
             const w = mount.clientWidth || window.innerWidth;
-            // Penyesuaian sudut kamera untuk HP Portrait vs Tablet vs PC Widescreen
             if (w < 640) {
                 return { y: 2.85 - speedRatio * 0.30, z: 6.8 + speedRatio * 1.1 };
             } else if (w < 1024) {
@@ -697,7 +841,8 @@
         renderer.toneMappingExposure = 1.16;
         mount.appendChild(renderer.domElement);
 
-        scene.add(new THREE.HemisphereLight(0x5eead4, 0x18181b, 1.15));
+        const hemiLight = new THREE.HemisphereLight(0x5eead4, 0x18181b, 1.15);
+        scene.add(hemiLight);
 
         const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
         keyLight.position.set(6, 14, 10);
@@ -707,7 +852,16 @@
         rimLight.position.set(0, 3.5, -3);
         scene.add(rimLight);
 
-        // === GENERATOR TEKSTUR LOGO KTVDI UNTUK LINTASAN (PALET OBSIDIAN-CRIMSON-TEAL) ===
+        // Lampu Penerangan PJU Malam (PointLight di atas lintasan)
+        const pjuAmbientLights = [];
+        [-10, -35, -65].forEach(zPos => {
+            const pLight = new THREE.PointLight(0xfde047, 0, 28, 1.8);
+            pLight.position.set(0, 4.5, zPos);
+            scene.add(pLight);
+            pjuAmbientLights.push(pLight);
+        });
+
+        // === GENERATOR TEKSTUR LOGO KTVDI UNTUK LINTASAN ===
         function createKtvdiTrackTexture(isAsphaltMark = false) {
             const canvas = document.createElement('canvas');
             canvas.width = 1024;
@@ -857,10 +1011,18 @@
             ktvdiGantries.push(gantry);
         }
 
-        // Tiang Lampu & Papan Sisi Lintasan KTVDI
+        // Tiang Lampu PJU & Pancaran Cahaya (Otomatis Nyala 18.30 - 04.30)
         const roadPoles = [];
+        const pjuLightCones = [];
         const poleMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, metalness: 0.6, roughness: 0.3 });
-        const lampMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf });
+        const lampMat = new THREE.MeshBasicMaterial({ color: 0x3f3f46 });
+        const coneMat = new THREE.MeshBasicMaterial({
+            color: 0xfef08a,
+            transparent: true,
+            opacity: 0.12,
+            depthWrite: false,
+            side: THREE.DoubleSide
+        });
         const sideBoardGeo = new THREE.PlaneGeometry(2.6, 0.82);
 
         for (let i = 0; i < 16; i++) {
@@ -874,9 +1036,16 @@
                 arm.position.set(px < 0 ? 0.55 : -0.55, 4.35, 0);
                 pGroup.add(arm);
 
-                const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.16), lampMat);
-                bulb.position.set(px < 0 ? 1.05 : -1.05, 4.3, 0);
+                const bulbX = px < 0 ? 1.05 : -1.05;
+                const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 0.18), lampMat);
+                bulb.position.set(bulbX, 4.3, 0);
                 pGroup.add(bulb);
+
+                // Kerucut Sorot Cahaya PJU ke Aspal
+                const lightCone = new THREE.Mesh(new THREE.ConeGeometry(2.1, 4.25, 14, 1, true), coneMat);
+                lightCone.position.set(bulbX, 2.15, 0);
+                pGroup.add(lightCone);
+                pjuLightCones.push(lightCone);
 
                 if (i % 2 === 0) {
                     const sideSign = new THREE.Mesh(sideBoardGeo, gantryBoardMat);
@@ -890,6 +1059,41 @@
                 roadPoles.push(pGroup);
             });
         }
+
+        // Update Status Lampu PJU Berdasarkan Jam Setempat (18.30 - 04.30)
+        const pjuIconEl = document.getElementById('pju-status-icon');
+        const pjuTextEl = document.getElementById('pju-status-text');
+        let lastPjuCheckMs = 0;
+
+        function syncPjuLightingState(force = false) {
+            const nowMs = Date.now();
+            if (!force && nowMs - lastPjuCheckMs < 10000) return;
+            lastPjuCheckMs = nowMs;
+
+            const active = isPjuNightActive();
+            if (active) {
+                lampMat.color.setHex(0xfef08a); // Nyala Kuning Hangat Terang
+                pjuLightCones.forEach(c => { c.visible = true; });
+                pjuAmbientLights.forEach(l => { l.intensity = 1.65; });
+                hemiLight.intensity = 0.85;
+                if (pjuIconEl) pjuIconEl.className = "fa-solid fa-lightbulb text-amber-300 animate-pulse text-sm shrink-0";
+                if (pjuTextEl) {
+                    pjuTextEl.className = "text-[11px] font-extrabold text-amber-300 mt-0.5";
+                    pjuTextEl.innerText = "NYALA (18.30-04.30)";
+                }
+            } else {
+                lampMat.color.setHex(0x3f3f46); // Padam Siang Hari
+                pjuLightCones.forEach(c => { c.visible = false; });
+                pjuAmbientLights.forEach(l => { l.intensity = 0; });
+                hemiLight.intensity = 1.25;
+                if (pjuIconEl) pjuIconEl.className = "fa-regular fa-lightbulb text-zinc-400 text-sm shrink-0";
+                if (pjuTextEl) {
+                    pjuTextEl.className = "text-[11px] font-extrabold text-zinc-300 mt-0.5";
+                    pjuTextEl.innerText = "MATI (Siang Hari)";
+                }
+            }
+        }
+        syncPjuLightingState(true);
 
         // Garis Angin / Speed Streaks
         const speedLines = [];
@@ -929,7 +1133,6 @@
         // === MODEL 3D MOBIL ===
         carGroup = new THREE.Group();
         const carWheels = [];
-        let carTailLightMat = null;
 
         (function buildCar() {
             const bodyMat = new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.72, roughness: 0.22 });
@@ -959,8 +1162,10 @@
                 carGroup.add(hl);
             });
 
-            carTailLightMat = new THREE.MeshBasicMaterial({ color: 0xe11d48 });
-            const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.13, 0.08), carTailLightMat);
+            const tailBar = new THREE.Mesh(
+                new THREE.BoxGeometry(1.72, 0.13, 0.08),
+                new THREE.MeshBasicMaterial({ color: 0xe11d48 })
+            );
             tailBar.position.set(0, 0.68, 2.13);
             carGroup.add(tailBar);
 
@@ -977,7 +1182,6 @@
         // === MODEL 3D MOTOR ===
         motorGroup = new THREE.Group();
         const motorWheels = [];
-        let motorTailMat = null;
 
         (function buildMotor() {
             const fairingMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.7, roughness: 0.22 });
@@ -1003,8 +1207,7 @@
             mHead.position.set(0, 0.85, -0.84);
             motorGroup.add(mHead);
 
-            motorTailMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
-            const mTail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.08), motorTailMat);
+            const mTail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.08), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
             mTail.position.set(0, 0.88, 0.84);
             motorGroup.add(mTail);
 
@@ -1037,10 +1240,10 @@
         const stageEl = document.getElementById('speedo-stage');
         const highBannerEl = document.getElementById('highspeed-banner');
         const highBannerTextEl = document.getElementById('highspeed-banner-text');
-        const collisionIconEl = document.getElementById('collision-icon');
-        const collisionTextEl = document.getElementById('collision-status-text');
+        const speedStatusIconEl = document.getElementById('speed-status-icon');
+        const speedStatusTextEl = document.getElementById('speed-status-text');
 
-        function updateTelemetryHUD(speed, accelDelta) {
+        function updateTelemetryHUD(speed) {
             const roundedSpeed = Math.round(speed);
             const now = Date.now();
 
@@ -1054,32 +1257,32 @@
                 stoppedSinceMs = null;
             }
 
-            // 1. Pengingat Sementara Motor >= 20 km/jam
-            if (vehicleMode === 'motor' && roundedSpeed >= 20 && !helmetReminderShown) {
+            // 1. Pengingat Sementara Motor >= 60 km/jam
+            if (vehicleMode === 'motor' && roundedSpeed >= SPEED_LIMIT_SAFETY_REMINDER && !helmetReminderShown) {
                 helmetReminderShown = true;
                 showTemporarySafetyReminder(
-                    "Keselamatan Pengendara Motor",
+                    "Keselamatan Pengendara Motor (60+ km/jam)",
                     "JANGAN LUPA UNTUK menggunakan Helm ketika berkendara",
                     "fa-solid fa-helmet-safety"
                 );
-                speakAlert("Jangan lupa untuk menggunakan helm ketika berkendara.", true);
+                speakAlert("Jangan lupa untuk menggunakan helm ketika berkendara.", false);
             }
 
-            // 2. Pengingat Sementara Mobil >= 25 km/jam
-            if (vehicleMode === 'car' && roundedSpeed >= 25 && !seatbeltReminderShown) {
+            // 2. Pengingat Sementara Mobil >= 60 km/jam
+            if (vehicleMode === 'car' && roundedSpeed >= SPEED_LIMIT_SAFETY_REMINDER && !seatbeltReminderShown) {
                 seatbeltReminderShown = true;
                 showTemporarySafetyReminder(
-                    "Keselamatan Pengemudi Mobil",
+                    "Keselamatan Pengemudi Mobil (60+ km/jam)",
                     "Jangan Lupa gunakan sabuk keselamatan ketika berkendara",
                     "fa-solid fa-user-shield"
                 );
-                speakAlert("Jangan lupa gunakan sabuk keselamatan ketika berkendara.", true);
+                speakAlert("Jangan lupa gunakan sabuk keselamatan ketika berkendara.", false);
             }
 
             if (speedValEl) {
                 speedValEl.innerText = roundedSpeed;
                 speedValEl.classList.remove('speed-readout-glow', 'speed-warn-glow', 'speed-danger-glow', 'text-white', 'text-amber-300', 'text-rose-400');
-                if (speed >= SPEED_LIMIT_DANGER || now < lakaAlertUntilMs) {
+                if (speed > SPEED_LIMIT_DANGER) {
                     speedValEl.classList.add('speed-danger-glow', 'text-rose-400');
                 } else if (speed >= SPEED_LIMIT_WARN) {
                     speedValEl.classList.add('speed-warn-glow', 'text-amber-300');
@@ -1099,41 +1302,31 @@
             }
             if (tripEl) tripEl.innerText = tripDistanceKm.toFixed(2);
 
-            if (accelDelta < -15 && prevSpeedKmh >= 18) {
-                lakaAlertUntilMs = now + 5500;
-                speakAlert("Peringatan! Rem mendadak terdeteksi, kemungkinan laka!", true);
-            }
-
-            const isLakaAlert = now < lakaAlertUntilMs;
-
-            if (isLakaAlert) {
+            // 3. Fitur Ngebut > 105 km/jam (AI Ngoceh Terus)
+            if (speed > SPEED_LIMIT_DANGER) {
+                isCurrentlyOverspeed = true;
                 stageEl.classList.add('stage-danger-alert');
                 highBannerEl.classList.remove('hidden');
-                highBannerTextEl.innerText = "REM MENDADAK • KEMUNGKINAN LAKA TERDETEKSI!";
-                collisionIconEl.className = "fa-solid fa-car-burst text-rose-400 text-sm animate-ping shrink-0";
-                collisionTextEl.className = "text-[11px] font-extrabold text-rose-400 mt-0.5";
-                collisionTextEl.innerText = "KEMUNGKINAN LAKA • Rem Mendadak!";
-            } else if (speed >= SPEED_LIMIT_DANGER) {
-                stageEl.classList.add('stage-danger-alert');
-                highBannerEl.classList.remove('hidden');
-                highBannerTextEl.innerText = `BAHAYA: ${roundedSpeed} KM/H • KURANGI KECEPATAN!`;
-                collisionIconEl.className = "fa-solid fa-triangle-exclamation text-rose-400 text-sm animate-ping shrink-0";
-                collisionTextEl.className = "text-[11px] font-extrabold text-rose-400 mt-0.5";
-                collisionTextEl.innerText = "RISIKO TINGGI • Kecepatan Ekstrem!";
-                speakAlert(`Peringatan! Kecepatan ${roundedSpeed} kilometer per jam. Kurangi kecepatan Anda.`);
+                highBannerTextEl.innerText = `NGEBUT ${roundedSpeed} KM/H • MELEBIHI BATAS 105 KM/H!`;
+                speedStatusIconEl.className = "fa-solid fa-triangle-exclamation text-rose-400 text-sm animate-ping shrink-0";
+                speedStatusTextEl.className = "text-[11px] font-extrabold text-rose-400 mt-0.5";
+                speedStatusTextEl.innerText = `BAHAYA NGEBUT • > 105 km/h!`;
+                checkContinuousOverspeedVoice(roundedSpeed);
             } else if (speed >= SPEED_LIMIT_WARN) {
+                isCurrentlyOverspeed = false;
                 stageEl.classList.remove('stage-danger-alert');
                 highBannerEl.classList.remove('hidden');
-                highBannerTextEl.innerText = `WASPADA KECEPATAN TINGGI (${roundedSpeed} KM/H)`;
-                collisionIconEl.className = "fa-solid fa-shield-virus text-amber-400 text-sm shrink-0";
-                collisionTextEl.className = "text-[11px] font-extrabold text-amber-300 mt-0.5";
-                collisionTextEl.innerText = "WASPADA • Jaga Jarak Aman";
+                highBannerTextEl.innerText = `WASPADA • MENDEKATI BATAS 105 KM/H (${roundedSpeed} KM/H)`;
+                speedStatusIconEl.className = "fa-solid fa-gauge-high text-amber-400 text-sm shrink-0";
+                speedStatusTextEl.className = "text-[11px] font-extrabold text-amber-300 mt-0.5";
+                speedStatusTextEl.innerText = "WASPADA • Jaga Kecepatan";
             } else {
+                isCurrentlyOverspeed = false;
                 stageEl.classList.remove('stage-danger-alert');
                 highBannerEl.classList.add('hidden');
-                collisionIconEl.className = "fa-solid fa-shield-halved text-emerald-400 text-sm shrink-0";
-                collisionTextEl.className = "text-[11px] font-extrabold text-emerald-400 mt-0.5";
-                collisionTextEl.innerText = "AMAN • Berkendara Normal";
+                speedStatusIconEl.className = "fa-solid fa-shield-halved text-emerald-400 text-sm shrink-0";
+                speedStatusTextEl.className = "text-[11px] font-extrabold text-emerald-400 mt-0.5";
+                speedStatusTextEl.innerText = "AMAN • Normal (< 105 km/h)";
             }
         }
 
@@ -1142,11 +1335,13 @@
             const dt = Math.min(0.05, (now - lastTickTime) / 1000);
             lastTickTime = now;
 
-            prevSpeedKmh = currentSpeedKmh;
+            syncPjuLightingState(false);
+
+            const prevSpeed = currentSpeedKmh;
             currentSpeedKmh += (targetSpeedKmh - currentSpeedKmh) * Math.min(1, dt * 6.5);
             if (Math.abs(targetSpeedKmh - currentSpeedKmh) < 0.05) currentSpeedKmh = targetSpeedKmh;
 
-            const accelDelta = (currentSpeedKmh - prevSpeedKmh) / Math.max(dt, 0.001);
+            const accelDelta = (currentSpeedKmh - prevSpeed) / Math.max(dt, 0.001);
             const speedMs = currentSpeedKmh / 3.6;
             const speedRatio = Math.min(1, currentSpeedKmh / 200);
 
@@ -1179,26 +1374,19 @@
             });
 
             const wheelSpin = (speedMs / 0.36) * dt;
-            const isBraking = accelDelta < -8 || Date.now() < lakaAlertUntilMs;
 
             if (vehicleMode === 'car') {
                 carWheels.forEach(w => { w.rotation.x -= wheelSpin; });
-                const targetPitch = Math.max(-0.045, Math.min(0.045, accelDelta * 0.0008));
+                const targetPitch = Math.max(-0.04, Math.min(0.04, accelDelta * 0.0007));
                 carGroup.rotation.x += (targetPitch - carGroup.rotation.x) * 0.15;
                 carGroup.rotation.y += (-targetSteerAngle - carGroup.rotation.y) * 0.1;
                 carGroup.position.y = speedRatio > 0.45 ? Math.sin(now * 0.06) * 0.012 * speedRatio : 0;
-                if (carTailLightMat) {
-                    carTailLightMat.color.setHex(isBraking ? 0xff4d4d : 0x9f1239);
-                }
             } else {
                 motorWheels.forEach(w => { w.rotation.x -= wheelSpin; });
-                const targetPitch = Math.max(-0.06, Math.min(0.05, accelDelta * 0.001));
+                const targetPitch = Math.max(-0.05, Math.min(0.045, accelDelta * 0.0008));
                 motorGroup.rotation.x += (targetPitch - motorGroup.rotation.x) * 0.15;
                 motorGroup.rotation.z += (-targetSteerAngle * 1.6 - motorGroup.rotation.z) * 0.1;
                 motorGroup.position.y = speedRatio > 0.4 ? Math.sin(now * 0.07) * 0.015 * speedRatio : 0;
-                if (motorTailMat) {
-                    motorTailMat.color.setHex(isBraking ? 0xff5555 : 0xbe123c);
-                }
             }
 
             const targetFov = 48 + speedRatio * 24;
@@ -1211,9 +1399,9 @@
             camera.position.set(shakeX, camBase.y + shakeY, camBase.z);
             camera.lookAt(0, 0.85, -7);
 
-            rimLight.color.setHex((currentSpeedKmh >= SPEED_LIMIT_DANGER || Date.now() < lakaAlertUntilMs) ? 0xe11d48 : (currentSpeedKmh >= SPEED_LIMIT_WARN ? 0xf59e0b : 0x14b8a6));
+            rimLight.color.setHex((currentSpeedKmh > SPEED_LIMIT_DANGER) ? 0xe11d48 : (currentSpeedKmh >= SPEED_LIMIT_WARN ? 0xf59e0b : 0x14b8a6));
 
-            updateTelemetryHUD(currentSpeedKmh, accelDelta);
+            updateTelemetryHUD(currentSpeedKmh);
             renderer.render(scene, camera);
         }
 
