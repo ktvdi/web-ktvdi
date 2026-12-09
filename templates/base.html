@@ -325,7 +325,7 @@
             will-change: transform;
         }
         .auto-marquee-box.is-overflowing .auto-marquee-inner {
-            animation: autoMarqueeGlide var(--marquee-duration, 12s) ease-in-out infinite alternate;
+            animation: autoMarqueeGlide var(--marquee-duration, 15s) ease-in-out infinite alternate;
         }
         .auto-marquee-box.is-overflowing:hover .auto-marquee-inner {
             animation-play-state: paused;
@@ -342,9 +342,9 @@
         }
         @keyframes sheetPop { 0% { opacity: 0; transform: scale(0.95) translateY(-6px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
 
-        /* Ticker Animations */
+        /* Ticker Animations (Diperlambat agar nyaman dibaca) */
         .ticker-wrap { width: 100%; overflow: hidden; height: 100%; display: flex; align-items: center; position: relative; }
-        .ticker-move { display: inline-block; white-space: nowrap; animation: ticker 950s linear infinite; transition: transform 0.3s ease; }
+        .ticker-move { display: inline-block; white-space: nowrap; animation: ticker 1400s linear infinite; transition: transform 0.3s ease; }
         .ticker-move:hover { animation-play-state: paused; }
         .ticker-item { display: inline-block; padding: 0 1.5rem; font-weight: 700; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.4px; } 
         @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
@@ -352,10 +352,10 @@
         .ticker-urgent { font-weight: 900; animation: pulse-text 2s infinite; display: inline-block; padding: 0 1.5rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; }
         @keyframes pulse-text { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 
-        /* Ticker Vertical (A11y) */
+        /* Ticker Vertical (A11y - Diperlambat) */
         .text-vertical-mode .ticker-move { 
             display: flex; flex-direction: column; white-space: normal;
-            animation: ticker-vertical 180s linear infinite alternate !important;
+            animation: ticker-vertical 280s linear infinite alternate !important;
             padding: 8px 0; width: 100%;
         }
         .text-vertical-mode .ticker-item { 
@@ -363,6 +363,101 @@
         }
         .text-vertical-mode span.opacity-50 { display: none; }
         @keyframes ticker-vertical { 0% { transform: translateY(10%); } 100% { transform: translateY(-100%); } }
+
+        /* Animasi Unik: Running Teks Terbungkus & Morph Jadi Burung */
+        #ticker-bar-container {
+            transform-origin: center center;
+            will-change: transform, opacity, filter;
+        }
+        #ticker-bar-container.ticker-wrapping {
+            animation: tickerWrapFold 0.46s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
+            pointer-events: none;
+        }
+        #ticker-bar-container.ticker-unwrapping {
+            animation: tickerUnwrapOpen 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
+        }
+        @keyframes tickerWrapFold {
+            0% {
+                transform: scaleX(1) scaleY(1);
+                opacity: 1;
+                filter: brightness(1);
+            }
+            45% {
+                transform: scaleX(0.28) scaleY(1.22);
+                opacity: 0.95;
+                filter: brightness(1.35) drop-shadow(0 0 14px rgba(244, 63, 94, 0.65));
+            }
+            100% {
+                transform: scaleX(0.04) scaleY(0.55);
+                opacity: 0;
+                filter: brightness(1.6);
+            }
+        }
+        @keyframes tickerUnwrapOpen {
+            0% {
+                transform: scaleX(0.04) scaleY(0.55);
+                opacity: 0;
+                filter: brightness(1.6);
+            }
+            55% {
+                transform: scaleX(1.03) scaleY(1.08);
+                opacity: 1;
+                filter: brightness(1.2) drop-shadow(0 0 12px rgba(244, 63, 94, 0.45));
+            }
+            100% {
+                transform: scaleX(1) scaleY(1);
+                opacity: 1;
+                filter: brightness(1);
+            }
+        }
+
+        /* Burung Origami / Sinyal Terbang */
+        #ticker-bird-actor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 58px;
+            height: 46px;
+            z-index: 10020;
+            pointer-events: none;
+            display: none;
+            transform-origin: center center;
+            will-change: transform, opacity;
+            filter: drop-shadow(0 8px 16px rgba(225, 29, 72, 0.45));
+        }
+        #ticker-bird-actor.is-flying #bird-wing-front {
+            transform-box: fill-box;
+            transform-origin: 48% 72%;
+            animation: birdWingFlapFront 0.22s ease-in-out infinite alternate;
+        }
+        #ticker-bird-actor.is-flying #bird-wing-back {
+            transform-box: fill-box;
+            transform-origin: 45% 70%;
+            animation: birdWingFlapBack 0.22s ease-in-out infinite alternate;
+        }
+        @keyframes birdWingFlapFront {
+            0% { transform: rotate(-16deg) scaleY(1); }
+            100% { transform: rotate(26deg) scaleY(-0.55); }
+        }
+        @keyframes birdWingFlapBack {
+            0% { transform: rotate(-10deg) scaleY(0.85); }
+            100% { transform: rotate(18deg) scaleY(-0.4); }
+        }
+
+        /* Penyesuaian posisi widget mengambang saat running teks disembunyikan */
+        body.ticker-hidden #floating-quick-badge {
+            bottom: calc(82px + var(--sab));
+        }
+        body.ticker-hidden #call-center-widget {
+            bottom: calc(86px + var(--sab));
+        }
+        @media (min-width: 1024px) {
+            body.ticker-hidden #floating-quick-badge,
+            body.ticker-hidden #call-center-widget {
+                bottom: 1.25rem;
+            }
+        }
 
         /* Accessibility Modes */
         body.text-large { font-size: 1.15rem; }
@@ -379,34 +474,40 @@
     <!-- CANVAS THREE.JS 3D DISTRIK PERKOTAAN & MENARA PEMANCAR TV DIGITAL -->
     <div id="ktvdi-three-canvas" aria-hidden="true"></div>
 
+    <!-- BURUNG ANIMASI UNTUK TRANSISI RUNNING TEKS -->
+    <div id="ticker-bird-actor" aria-hidden="true">
+        <svg viewBox="0 0 80 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full overflow-visible">
+            <!-- Sayap Belakang -->
+            <path id="bird-wing-back" d="M36 32 C26 12, 12 8, 6 14 C16 20, 24 26, 30 34 Z" fill="#be123c" />
+            <!-- Ekor -->
+            <path d="M18 37 L4 32 L10 42 L22 41 Z" fill="#f43f5e" />
+            <!-- Badan -->
+            <path d="M18 38 C28 29, 46 28, 60 32 C64 33, 66 36, 62 39 C50 45, 30 46, 18 38 Z" fill="url(#birdBodyGrad)" />
+            <!-- Garis Kertas / Bungkus Teks pada Badan -->
+            <path d="M27 36 L49 34 M29 40 L46 39" stroke="#fde68a" stroke-width="1.4" stroke-linecap="round" opacity="0.85" />
+            <!-- Kepala & Paruh -->
+            <circle cx="59" cy="32" r="6" fill="#e11d48" />
+            <path d="M64 30 L75 33 L64 35 Z" fill="#fbbf24" />
+            <circle cx="60.5" cy="30.8" r="1.3" fill="#ffffff" />
+            <circle cx="60.8" cy="30.8" r="0.6" fill="#18181b" />
+            <!-- Sayap Depan -->
+            <path id="bird-wing-front" d="M32 34 C24 14, 15 4, 24 2 C34 8, 43 20, 46 34 Z" fill="url(#birdWingGrad)" />
+            <defs>
+                <linearGradient id="birdBodyGrad" x1="18" y1="30" x2="64" y2="44" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fb7185" />
+                    <stop offset="1" stop-color="#e11d48" />
+                </linearGradient>
+                <linearGradient id="birdWingGrad" x1="20" y1="2" x2="46" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffffff" />
+                    <stop offset="0.45" stop-color="#fda4af" />
+                    <stop offset="1" stop-color="#e11d48" />
+                </linearGradient>
+            </defs>
+        </svg>
+    </div>
+
     <!-- AUDIO EMERGENCY -->
     <audio id="security-audio" src="https://server.radioimeldafm.co.id:8040/gajahmadafm?_ic2=1776620223945" loop preload="none"></audio>
-
-    <!-- PRELOADER DINAMIS -->
-    <div id="preloader" class="fixed inset-0 z-[9999] bg-[#141417] flex flex-col items-center justify-center transition-opacity duration-700">
-        <div class="relative flex items-center justify-center w-full h-full px-6 text-center">
-            <div class="absolute w-72 h-72 bg-rose-600/20 rounded-full blur-3xl animate-pulse pointer-events-none"></div>
-
-            <div id="preloader-logo" class="absolute flex flex-col items-center justify-center transition-all duration-700 opacity-100 scale-100">
-                <div class="w-28 h-28 md:w-36 md:h-36 rounded-3xl bg-white/5 border border-white/10 p-4 flex items-center justify-center shadow-[0_0_40px_rgba(225,29,72,0.28)]">
-                    <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="Logo Komunitas TV Digital Indonesia" class="w-full h-full object-contain drop-shadow-2xl animate-[bounce_2s_infinite]">
-                </div>
-            </div>
-
-            <div id="preloader-text" class="absolute flex flex-col items-center justify-center transition-all duration-700 opacity-0 scale-95 translate-y-3">
-                <h1 class="text-3xl md:text-5xl font-black tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-amber-200 to-white uppercase leading-tight drop-shadow-md font-heading">
-                    KTVDI
-                </h1>
-                <div class="mt-3 flex items-center gap-3">
-                    <div class="h-[1px] w-10 bg-rose-500/50"></div>
-                    <p class="text-[10px] md:text-[11px] font-bold text-zinc-400 tracking-[0.22em] uppercase">
-                        Komunitas TV Digital Indonesia
-                    </p>
-                    <div class="h-[1px] w-10 bg-rose-500/50"></div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- PANEL AKSESIBILITAS -->
     <div class="fixed top-1/2 right-0 -translate-y-1/2 z-[1000] flex flex-col items-end pointer-events-none drop-shadow-2xl">
@@ -421,6 +522,9 @@
                 </button>
             </div>
             
+            <button type="button" id="btn-toggle-ticker" onclick="toggleTickerVisibility()" class="w-full flex items-center gap-3 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-500/10 p-2.5 rounded-xl transition active:scale-95">
+                <i class="fa-solid fa-dove w-5 text-center text-emerald-500"></i> <span id="label-toggle-ticker">Teks Berjalan: ON</span>
+            </button>
             <button type="button" onclick="ubahKecepatanTeksBerjalan()" class="w-full flex items-center gap-3 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-500/10 p-2.5 rounded-xl transition active:scale-95">
                 <i class="fa-solid fa-gauge-high w-5 text-center text-rose-500"></i> <span id="label-kecepatan-teks">Teks: Normal</span>
             </button>
@@ -892,7 +996,7 @@
     </div>
 
     <!-- WIDGET DARURAT (112 / 110) -->
-    <div id="call-center-widget" class="hidden fixed bottom-[calc(116px+var(--sab))] lg:bottom-12 left-4 z-[95] flex-col gap-2">
+    <div id="call-center-widget" class="hidden fixed bottom-[calc(116px+var(--sab))] lg:bottom-12 left-4 z-[95] flex-col gap-2 transition-all duration-300">
         <a href="tel:112" class="group flex items-center justify-center w-10 h-10 bg-red-600 hover:bg-red-500 text-white rounded-full shadow-lg border border-red-400/70 hover:scale-105 transition relative">
             <i class="fa-solid fa-truck-medical text-sm animate-pulse"></i>
             <span class="absolute left-12 bg-red-600 text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full hidden group-hover:block whitespace-nowrap shadow-lg">112 - Darurat</span>
@@ -905,13 +1009,13 @@
 
     <!-- =========================================================
          BOTTOM BAR:
-         - HP (iOS/Android) & Tablet (< 1024px): Strip Info + Bottom Navigation Dock 5 Tab
-         - PC / Laptop (>= 1024px): Hanya Strip Info Ramping di Bawah Layar
+- HP (iOS/Android) & Tablet (< 1024px): Strip Info + Bottom Navigation Dock 5 Tab
+- PC / Laptop (>= 1024px): Hanya Strip Info Ramping di Bawah Layar
          ========================================================= -->
     <div class="fixed bottom-0 left-0 right-0 z-[100] pointer-events-none">
         <div class="max-w-[720px] lg:max-w-[1280px] mx-auto px-0 sm:px-4 pb-0 sm:pb-2 pointer-events-auto">
             <!-- Strip Info Berjalan -->
-            <div class="mx-3 sm:mx-4 lg:mx-0 mb-1.5 lg:mb-1 h-7 rounded-full bg-zinc-900/95 dark:bg-zinc-800/95 text-white border border-white/10 shadow-md flex items-center overflow-hidden px-2.5">
+            <div id="ticker-bar-container" class="mx-3 sm:mx-4 lg:mx-0 mb-1.5 lg:mb-1 h-7 rounded-full bg-zinc-900/95 dark:bg-zinc-800/95 text-white border border-white/10 shadow-md flex items-center overflow-hidden px-2.5">
                 <span class="bg-rose-600 text-white text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full shrink-0 mr-2 flex items-center gap-1">
                     <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span> INFO
                 </span>
@@ -978,7 +1082,7 @@
         </div>
     </div>
 
-    <!-- SKRIP JS BAWAAN KTVDI + ATURAN JAM 10.00 + AUTO MARQUEE + THREE.JS DISTRIK & PEMANCAR TV -->
+    <!-- SKRIP JS BAWAAN KTVDI + ATURAN JAM 10.00 + AUTO MARQUEE + BURUNG RUNNING TEKS + THREE.JS DISTRIK & PEMANCAR TV -->
     <script>
         lucide.createIcons();
 
@@ -1032,7 +1136,7 @@
                 const overflowPx = inner.scrollWidth - box.clientWidth;
                 if (overflowPx > 4) {
                     const shift = -(overflowPx + 14);
-                    const duration = Math.max(7, Math.min(24, overflowPx / 24));
+                    const duration = Math.max(9, Math.min(28, overflowPx / 18));
                     inner.style.setProperty('--marquee-shift', `${shift}px`);
                     inner.style.setProperty('--marquee-duration', `${duration.toFixed(1)}s`);
                     box.classList.add('is-overflowing');
@@ -1172,30 +1276,6 @@
             }
         });
 
-        // PRELOADER
-        window.addEventListener('load', () => {
-            const preloader = document.getElementById('preloader');
-            const logo = document.getElementById('preloader-logo');
-            const text = document.getElementById('preloader-text');
-
-            setTimeout(() => {
-                if(logo && text) {
-                    logo.classList.remove('opacity-100', 'scale-100');
-                    logo.classList.add('opacity-0', 'scale-105');
-                    
-                    text.classList.remove('opacity-0', 'scale-95', 'translate-y-3');
-                    text.classList.add('opacity-100', 'scale-100', 'translate-y-0');
-                }
-            }, 1200);
-
-            setTimeout(() => {
-                if(preloader) {
-                    preloader.style.opacity = '0';
-                    setTimeout(() => preloader.remove(), 600);
-                }
-            }, 2500); 
-        });
-
         function bukaTutupDropdown(idElemen) {
             const elemen = document.getElementById(idElemen);
             document.querySelectorAll('.modern-glass-dropdown').forEach(d => { if(d.id !== idElemen) d.classList.add('hidden'); });
@@ -1207,8 +1287,8 @@
             }
         });
 
-        // === LOGIC KECEPATAN TEKS, VERTIKAL, DRIVING AI ===
-        let durasiTeksBerjalan = 950; 
+        // === LOGIC KECEPATAN TEKS, VERTIKAL, HIDE/SHOW BURUNG, DRIVING AI ===
+        let durasiTeksBerjalan = 1400; 
         let modeKecepatan = 1; 
 
         function ubahKecepatanTeksBerjalan() {
@@ -1217,13 +1297,13 @@
             
             const labelKecepatan = document.getElementById('label-kecepatan-teks');
             if (modeKecepatan === 1) {
-                durasiTeksBerjalan = 950;
+                durasiTeksBerjalan = 1400;
                 if(labelKecepatan) labelKecepatan.innerText = "Teks: Normal";
             } else if (modeKecepatan === 2) {
-                durasiTeksBerjalan = 700;
+                durasiTeksBerjalan = 950;
                 if(labelKecepatan) labelKecepatan.innerText = "Teks: Cepat";
             } else if (modeKecepatan === 3) {
-                durasiTeksBerjalan = 1150;
+                durasiTeksBerjalan = 1850;
                 if(labelKecepatan) labelKecepatan.innerText = "Teks: Lambat";
             }
             tampilkanTeksBerjalan();
@@ -1232,6 +1312,129 @@
         function toggleVertikalTeks() {
             const wrapMain = document.getElementById('ticker-wrap-main');
             if (wrapMain) wrapMain.classList.toggle('text-vertical-mode');
+        }
+
+        // === ANIMASI UNIK: RUNNING TEKS TERBUNGKUS -> JADI BURUNG TERBANG & BALIK LAGI ===
+        let isTickerVisible = localStorage.getItem('ktvdi-ticker-visible') !== 'off';
+        let isTickerAnimating = false;
+
+        function updateTickerToggleButtonUI() {
+            const btn = document.getElementById('btn-toggle-ticker');
+            if (!btn) return;
+            if (isTickerVisible) {
+                btn.innerHTML = `<i class="fa-solid fa-dove w-5 text-center text-emerald-500"></i> <span id="label-toggle-ticker">Teks Berjalan: ON</span>`;
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-dove w-5 text-center text-zinc-400"></i> <span id="label-toggle-ticker">Teks Berjalan: OFF</span>`;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const bar = document.getElementById('ticker-bar-container');
+            if (!isTickerVisible && bar) {
+                bar.classList.add('hidden');
+                document.body.classList.add('ticker-hidden');
+            }
+            updateTickerToggleButtonUI();
+        });
+
+        function toggleTickerVisibility() {
+            if (isTickerAnimating) return;
+            const bar = document.getElementById('ticker-bar-container');
+            const bird = document.getElementById('ticker-bird-actor');
+            if (!bar || !bird) return;
+
+            isTickerAnimating = true;
+
+            if (isTickerVisible) {
+                // 1. RUNNING TEKS TERBUNGKUS -> JADI BURUNG -> TERBANG PERGI
+                const rect = bar.getBoundingClientRect();
+                const startX = rect.left + (rect.width / 2) - 29;
+                const startY = rect.top + (rect.height / 2) - 23;
+
+                bar.classList.remove('ticker-unwrapping');
+                bar.classList.add('ticker-wrapping');
+
+                setTimeout(() => {
+                    bird.style.display = 'block';
+                    bird.classList.add('is-flying');
+
+                    const endX = Math.min(window.innerWidth + 110, startX + Math.max(260, window.innerWidth * 0.58));
+                    const endY = -110;
+                    const midX = startX + (endX - startX) * 0.42;
+                    const midY = startY - Math.max(150, window.innerHeight * 0.28);
+
+                    const flightAnim = bird.animate([
+                        { transform: `translate(${startX}px, ${startY}px) scale(0.35) rotate(8deg)`, opacity: 0.2 },
+                        { transform: `translate(${startX + 18}px, ${startY - 14}px) scale(1.05) rotate(-14deg)`, opacity: 1, offset: 0.16 },
+                        { transform: `translate(${midX}px, ${midY}px) scale(1.12) rotate(-20deg)`, opacity: 1, offset: 0.55 },
+                        { transform: `translate(${endX}px, ${endY}px) scale(0.75) rotate(-26deg)`, opacity: 0 }
+                    ], {
+                        duration: 1200,
+                        easing: 'cubic-bezier(0.25, 0.85, 0.35, 1)',
+                        fill: 'forwards'
+                    });
+
+                    flightAnim.onfinish = () => {
+                        bird.style.display = 'none';
+                        bird.classList.remove('is-flying');
+                        bar.classList.add('hidden');
+                        bar.classList.remove('ticker-wrapping');
+                        document.body.classList.add('ticker-hidden');
+                        isTickerVisible = false;
+                        localStorage.setItem('ktvdi-ticker-visible', 'off');
+                        updateTickerToggleButtonUI();
+                        isTickerAnimating = false;
+                    };
+                }, 310);
+            } else {
+                // 2. BURUNG TERBANG MASUK -> MENDARAT -> MEMBUKA BUNGKUSAN JADI RUNNING TEKS
+                bar.style.opacity = '0';
+                bar.classList.remove('hidden', 'ticker-wrapping', 'ticker-unwrapping');
+                document.body.classList.remove('ticker-hidden');
+
+                const rect = bar.getBoundingClientRect();
+                const targetX = rect.left + (rect.width / 2) - 29;
+                const targetY = rect.top + (rect.height / 2) - 23;
+
+                const entryX = Math.min(window.innerWidth + 90, targetX + Math.max(240, window.innerWidth * 0.52));
+                const entryY = -95;
+                const swoopX = targetX + (entryX - targetX) * 0.38;
+                const swoopY = targetY - Math.max(140, window.innerHeight * 0.25);
+
+                bird.style.display = 'block';
+                bird.classList.add('is-flying');
+
+                // Hadap kiri saat terbang turun menuju posisi dock
+                const returnAnim = bird.animate([
+                    { transform: `translate(${entryX}px, ${entryY}px) scaleX(-1) scale(0.75) rotate(-18deg)`, opacity: 0 },
+                    { transform: `translate(${swoopX}px, ${swoopY}px) scaleX(-1) scale(1.1) rotate(-12deg)`, opacity: 1, offset: 0.45 },
+                    { transform: `translate(${targetX}px, ${targetY - 6}px) scaleX(-1) scale(1.02) rotate(4deg)`, opacity: 1, offset: 0.84 },
+                    { transform: `translate(${targetX}px, ${targetY}px) scaleX(-1) scale(0.32) rotate(0deg)`, opacity: 0 }
+                ], {
+                    duration: 1050,
+                    easing: 'cubic-bezier(0.22, 0.9, 0.32, 1)',
+                    fill: 'forwards'
+                });
+
+                setTimeout(() => {
+                    bar.style.opacity = '';
+                    bar.classList.add('ticker-unwrapping');
+                }, 820);
+
+                returnAnim.onfinish = () => {
+                    bird.style.display = 'none';
+                    bird.classList.remove('is-flying');
+                };
+
+                setTimeout(() => {
+                    bar.classList.remove('ticker-unwrapping');
+                    isTickerVisible = true;
+                    localStorage.setItem('ktvdi-ticker-visible', 'on');
+                    updateTickerToggleButtonUI();
+                    tampilkanTeksBerjalan();
+                    isTickerAnimating = false;
+                }, 1360);
+            }
         }
 
         let isDrivingAIActive = false;
@@ -1463,7 +1666,7 @@
             
             if (peringatanSholat) {
                 teksHtml = `<div class="ticker-item">${peringatanSholat}</div>`.repeat(5);
-                if(teksMain) teksMain.style.animationDuration = '90s';
+                if(teksMain) teksMain.style.animationDuration = '140s';
             } else {
                 let daftarBeritaDinamsi = dataBeritaTersimpan.slice();
                 if(teksHitungMundur) daftarBeritaDinamsi.unshift(teksHitungMundur);
@@ -1614,13 +1817,10 @@
                 function updateCameraForDevice() {
                     const w = window.innerWidth;
                     if (w < 640) {
-                        // HP (iOS & Android)
                         camera.position.set(0, 19, 48);
                     } else if (w < 1024) {
-                        // Tablet
                         camera.position.set(0, 18, 44);
                     } else {
-                        // PC / Desktop
                         camera.position.set(0, 17, 40);
                     }
                     camera.lookAt(0, 8, 0);
